@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🎤 ล่าคำสัมผัส</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Sriracha&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky-top:#7fc8ff;
+    --sky-bottom:#c9a6ff;
+    --pink:#ff8fb1;
+    --yellow:#ffd76e;
+    --mint:#6fe3c4;
+    --purple:#b18cff;
+    --blue2:#7ecbff;
+    --orange:#ffb37e;
+    --ink:#3a2d57;
+    --ink-soft:#5d4d80;
+    --white:#fffdf9;
+    --card:#ffffff;
+    --good:#3ecf8e;
+    --bad:#ff6b6b;
+    --shadow:0 10px 30px rgba(58,45,87,.18);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0; padding:0; width:100%; height:100%; overflow:hidden;
+    font-family:'Mali',sans-serif; color:var(--ink);
+    background:linear-gradient(180deg,var(--sky-top) 0%, var(--sky-bottom) 100%);
+  }
+  h1,h2,h3,.display{font-family:'Sriracha',cursive; font-weight:400;}
+
+  /* ---------- decorative background (allowed to use CSS animation, NOT the bubbles) ---------- */
+  #bgDecor{position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none;}
+  .cloud{position:absolute; background:rgba(255,255,255,.75); border-radius:50%; filter:blur(1px); animation:drift linear infinite;}
+  .star{position:absolute; color:rgba(255,255,255,.85); font-size:18px; animation:twinkle 2.6s ease-in-out infinite;}
+  @keyframes drift{ from{transform:translateX(-10vw);} to{transform:translateX(110vw);} }
+  @keyframes twinkle{ 0%,100%{opacity:.25;} 50%{opacity:.9;} }
+
+  /* ---------- screens ---------- */
+  .screen{display:none; position:fixed; inset:0; z-index:1; flex-direction:column; align-items:center; justify-content:center; padding:20px;}
+  .screen.active{display:flex;}
+  .scroll-screen{overflow-y:auto; -webkit-overflow-scrolling:touch;}
+
+  .panel{
+    background:var(--card); border-radius:28px; box-shadow:var(--shadow);
+    padding:28px 24px; width:100%; max-width:440px; text-align:center;
+  }
+  .title-game{font-size:clamp(28px,7vw,42px); margin:0 0 4px; color:var(--purple); text-shadow:2px 2px 0 rgba(177,140,255,.25);}
+  .sub-credit{font-size:15px; color:var(--ink-soft); margin:0 0 18px; line-height:1.6;}
+  .field{width:100%; text-align:left; margin-bottom:14px;}
+  .field label{display:block; font-size:14px; color:var(--ink-soft); margin-bottom:6px;}
+  .field input, .field select, .field textarea{
+    width:100%; padding:12px 14px; border-radius:14px; border:2px solid #e9e1ff;
+    font-family:'Mali',sans-serif; font-size:16px; background:#faf8ff; color:var(--ink);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{outline:none; border-color:var(--purple);}
+
+  .btn{
+    display:inline-block; width:100%; padding:14px 18px; margin:7px 0; border:none; border-radius:18px;
+    font-family:'Mali',sans-serif; font-size:18px; font-weight:600; cursor:pointer;
+    box-shadow:0 6px 0 rgba(0,0,0,.12); transition:transform .08s;
+  }
+  .btn:active{transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.12);}
+  .btn-primary{background:var(--purple); color:#fff;}
+  .btn-secondary{background:var(--blue2); color:#fff;}
+  .btn-warm{background:var(--orange); color:#fff;}
+  .btn-mint{background:var(--mint); color:#194d3c;}
+  .btn-ghost{background:#f1edff; color:var(--ink);}
+  .btn-danger{background:#ffe2e2; color:#c43d3d;}
+  .btn-small{width:auto; padding:8px 14px; font-size:14px; box-shadow:0 4px 0 rgba(0,0,0,.12); border-radius:12px;}
+
+  /* ---------- game screen layout ---------- */
+  #screen-game{padding:0; align-items:stretch; justify-content:flex-start;}
+  #gameWrap{position:relative; width:100%; height:100%;}
+  #gameWrap.shake{animation:shakeAnim .35s ease;}
+  @keyframes shakeAnim{
+    0%,100%{transform:translateX(0);}
+    20%{transform:translateX(-8px);}
+    40%{transform:translateX(7px);}
+    60%{transform:translateX(-5px);}
+    80%{transform:translateX(4px);}
+  }
+
+  #bubbleArea{
+    position:fixed; inset:0; z-index:20; touch-action:none;
+  }
+  .bubble{
+    position:absolute; display:flex; align-items:center; justify-content:center;
+    border-radius:50%; color:#fff; font-family:'Mali',sans-serif; font-weight:700;
+    font-size:clamp(14px,4vw,20px); text-align:center; padding:6px;
+    box-shadow:inset -6px -8px 14px rgba(0,0,0,.12), inset 6px 8px 14px rgba(255,255,255,.35), 0 6px 14px rgba(58,45,87,.25);
+    user-select:none; cursor:pointer; line-height:1.1; word-break:keep-all;
+    transition:transform .18s ease, opacity .22s ease;
+  }
+  .bubble.pop-correct{transform:scale(1.5); opacity:0;}
+  .bubble.pop-wrong{transform:scale(.4) rotate(15deg); opacity:0;}
+
+  .pop-label{
+    position:absolute; z-index:25; font-family:'Mali',sans-serif; font-weight:700; font-size:20px;
+    pointer-events:none; animation:floatUpFade .7s ease forwards;
+  }
+  .pop-good{color:var(--good); text-shadow:0 2px 4px rgba(0,0,0,.15);}
+  .pop-bad{color:var(--bad); text-shadow:0 2px 4px rgba(0,0,0,.15);}
+  @keyframes floatUpFade{ from{transform:translateY(0); opacity:1;} to{transform:translateY(-50px); opacity:0;} }
+
+  #topBar{
+    position:fixed; top:0; left:0; right:0; z-index:50; pointer-events:none;
+    display:flex; flex-direction:column; gap:8px; padding:12px 14px;
+  }
+  #topRow1{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  #quitBtn{pointer-events:auto; background:rgba(255,255,255,.9); border:none; border-radius:14px; padding:8px 14px; font-family:'Mali'; font-weight:600; font-size:14px; color:var(--ink); box-shadow:0 4px 10px rgba(0,0,0,.15); cursor:pointer;}
+  .hudChips{display:flex; gap:8px; flex-wrap:wrap;}
+  .chip{background:rgba(255,255,255,.92); border-radius:14px; padding:8px 12px; font-size:14px; font-weight:600; box-shadow:0 4px 10px rgba(0,0,0,.12); display:flex; align-items:center; gap:6px;}
+  #targetBar{
+    pointer-events:none; align-self:center; background:rgba(255,255,255,.95); border-radius:20px;
+    padding:10px 22px; box-shadow:0 6px 16px rgba(0,0,0,.15); text-align:center;
+  }
+  #targetBar .lbl{font-size:13px; color:var(--ink-soft); margin:0;}
+  #targetWord{font-family:'Sriracha',cursive; font-size:clamp(26px,6vw,36px); color:var(--purple); margin:0;}
+
+  #countdownOverlay{
+    position:fixed; inset:0; z-index:60; pointer-events:none; display:flex; align-items:center; justify-content:center;
+    background:rgba(60,40,90,.25);
+  }
+  #countdownNum{font-family:'Sriracha',cursive; font-size:120px; color:#fff; text-shadow:0 6px 20px rgba(0,0,0,.3);}
+
+  /* ---------- settings ---------- */
+  .pair-card{background:#faf8ff; border:2px solid #ece5ff; border-radius:18px; padding:14px; margin-bottom:12px; text-align:left;}
+  .pair-card-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;}
+  .pair-card-head b{color:var(--purple); font-size:15px;}
+  .row2{display:flex; gap:8px;}
+  .row2 > div{flex:1;}
+
+  /* ---------- result ---------- */
+  .stars{font-size:34px; letter-spacing:6px; margin:6px 0;}
+  .grade-text{font-family:'Sriracha',cursive; font-size:26px; color:var(--orange); margin:4px 0;}
+  .score-big{font-family:'Sriracha',cursive; font-size:46px; color:var(--purple); margin:6px 0;}
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0; text-align:center;}
+  .stat-box{background:#f6f3ff; border-radius:14px; padding:10px;}
+  .stat-box .num{font-size:20px; font-weight:700; color:var(--ink);}
+  .stat-box .lbl{font-size:12px; color:var(--ink-soft);}
+  .meta-line{font-size:13px; color:var(--ink-soft); margin:2px 0;}
+
+  /* ---------- leaderboard ---------- */
+  .lb-row{display:flex; align-items:center; gap:10px; background:#faf8ff; border-radius:14px; padding:10px 14px; margin-bottom:8px;}
+  .lb-rank{width:34px; text-align:center; font-weight:700; font-size:18px;}
+  .lb-name{flex:1; text-align:left; font-weight:600;}
+  .lb-score{font-weight:700; color:var(--purple);}
+  .lb-medal{font-size:22px;}
+
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:#cdbcff; border-radius:8px;}
+</style>
+</head>
+<body>
+
+<div id="bgDecor"></div>
+
+<!-- ============ หน้าแรก ============ -->
+<div id="screen-home" class="screen active">
+  <div class="panel">
+    <h1 class="title-game" id="homeGameTitle">🎤 ล่าคำสัมผัส</h1>
+    <p class="sub-credit">คุณครู <span id="homeTeacherName">ครูรัตนวรรณ</span><br><span id="homeSchoolName">โรงเรียนบ้านขี้เหล็กใหญ่</span></p>
+    <div class="field">
+      <label for="studentNameInput">ชื่อนักเรียน</label>
+      <input id="studentNameInput" type="text" placeholder="พิมพ์ชื่อของหนูตรงนี้นะ" maxlength="30">
+    </div>
+    <button class="btn btn-primary" id="btnStart">🚀 เริ่มเล่น</button>
+    <button class="btn btn-secondary" id="btnShowLB">🏆 ตารางคะแนน</button>
+    <button class="btn btn-ghost" id="btnShowSettings">⚙️ ตั้งค่า (สำหรับคุณครู)</button>
+  </div>
+</div>
+
+<!-- ============ หน้าตั้งค่า ============ -->
+<div id="screen-settings" class="screen scroll-screen">
+  <div class="panel" style="max-width:520px; text-align:left;">
+    <h2 style="text-align:center; color:var(--purple);">⚙️ ตั้งค่าเกม (คุณครู)</h2>
+
+    <div class="field"><label>ชื่อเกม</label><input id="setGameName" type="text"></div>
+    <div class="field"><label>ชื่อคุณครู</label><input id="setTeacherName" type="text"></div>
+    <div class="field"><label>ชื่อโรงเรียน</label><input id="setSchoolName" type="text"></div>
+
+    <div class="row2">
+      <div class="field"><label>เวลาเล่น (วินาที)</label><input id="setPlayTime" type="number" min="20" max="180" step="5"></div>
+      <div class="field"><label>จำนวนฟองสูงสุดในจอ</label><input id="setMaxBubbles" type="number" min="3" max="12" step="1"></div>
+    </div>
+
+    <div class="field">
+      <label>ระดับความยาก</label>
+      <select id="setDifficulty">
+        <option value="easy">ง่าย</option>
+        <option value="normal">ปกติ</option>
+        <option value="hard">ยาก</option>
+      </select>
+    </div>
+
+    <div class="field" style="display:flex; align-items:center; gap:10px;">
+      <input id="setSoundOn" type="checkbox" style="width:20px; height:20px;">
+      <label for="setSoundOn" style="margin:0;">เปิดเสียงประกอบ</label>
+    </div>
+
+    <h3 style="color:var(--purple); margin-bottom:6px;">🧩 คู่คำคล้องจอง</h3>
+    <p class="meta-line">กรอกคำลวง/คำถูก คั่นด้วยจุลภาค ( , )</p>
+    <div id="pairsList"></div>
+    <button class="btn btn-mint" id="btnAddPair">➕ เพิ่มคู่คำใหม่</button>
+
+    <div style="margin-top:16px;">
+      <button class="btn btn-primary" id="btnSaveSettings">💾 บันทึกการตั้งค่า</button>
+      <button class="btn btn-ghost" id="btnResetDefault">↩️ คืนค่าเริ่มต้น</button>
+      <button class="btn btn-ghost" id="btnCancelSettings">⬅️ กลับหน้าแรก (ไม่บันทึก)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ หน้าเล่นเกม ============ -->
+<div id="screen-game" class="screen">
+  <div id="gameWrap">
+    <div id="bubbleArea"></div>
+
+    <div id="topBar">
+      <div id="topRow1">
+        <button id="quitBtn">⬅️ ออก</button>
+        <div class="hudChips">
+          <div class="chip">⏱️ <span id="hudTime">60</span> วิ</div>
+          <div class="chip">⭐ <span id="hudScore">0</span></div>
+          <div class="chip">🔥 <span id="hudCombo">0</span></div>
+        </div>
+      </div>
+      <div id="targetBar">
+        <p class="lbl">หาคำที่คล้องจองกับ</p>
+        <p id="targetWord">นา</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="countdownOverlay" style="display:none;">
+    <div id="countdownNum">3</div>
+  </div>
+</div>
+
+<!-- ============ หน้าสรุปผล ============ -->
+<div id="screen-result" class="screen scroll-screen">
+  <div class="panel" id="resultCard">
+    <h2 style="color:var(--purple); margin-bottom:0;">🎉 สรุปผลการเล่น</h2>
+    <p class="meta-line" id="resStudentName">นักเรียน: -</p>
+    <div class="grade-text" id="resGrade">ดีมาก!</div>
+    <div class="stars" id="resStars">⭐⭐⭐</div>
+    <div class="score-big"><span id="resScore">0</span> คะแนน</div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="num" id="resCorrect">0</div><div class="lbl">ตอบถูก</div></div>
+      <div class="stat-box"><div class="num" id="resWrong">0</div><div class="lbl">ตอบผิด</div></div>
+      <div class="stat-box" style="grid-column:span 2;"><div class="num" id="resMaxCombo">0</div><div class="lbl">คอมโบสูงสุด</div></div>
+    </div>
+    <p class="meta-line" id="resTeacherSchool">คุณครู ... | โรงเรียน ...</p>
+    <p class="meta-line" id="resDate">วันที่ ...</p>
+  </div>
+  <div style="max-width:440px; width:100%; margin-top:14px;">
+    <button class="btn btn-primary" id="btnPlayAgain">🔁 เล่นอีกครั้ง</button>
+    <button class="btn btn-secondary" id="btnGoLBFromResult">🏆 ดูตารางคะแนน</button>
+    <button class="btn btn-warm" id="btnSaveImage">🖼️ บันทึกเป็นรูปภาพ</button>
+    <button class="btn btn-ghost" id="btnGoHomeFromResult">🏠 หน้าแรก</button>
+  </div>
+</div>
+
+<!-- ============ หน้าตารางคะแนน ============ -->
+<div id="screen-leaderboard" class="screen scroll-screen">
+  <div class="panel" style="max-width:480px;">
+    <h2 style="color:var(--purple);">🏆 ตารางคะแนน</h2>
+    <div id="lbList"></div>
+    <p class="meta-line" id="lbEmpty" style="display:none;">ยังไม่มีคะแนนบันทึกไว้ ลองเล่นเกมดูสิ!</p>
+  </div>
+  <div style="max-width:440px; width:100%; margin-top:14px;">
+    <button class="btn btn-ghost" id="btnLBHome">🏠 กลับหน้าแรก</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ========================================================================
+   ค่าคงที่ / ข้อมูลเริ่มต้น
+======================================================================== */
+var SETTINGS_KEY = "rhymeBubble_settings_v1";
+var LB_KEY = "rhymeBubble_leaderboard_v1";
+
+var DEFAULT_PAIRS = [
+  {target:"นา",  correct:["ตา","ปลา","มา","ฟ้า"],      wrong:["หมู","ไก่","นก","ปู"]},
+  {target:"ใจ",  correct:["ไป","ไม้","ใหม่","ไหน"],     wrong:["แมว","นก","ปลา","หมา"]},
+  {target:"ดาว", correct:["ขาว","หนาว","ยาว"],          wrong:["ฝน","ลม","ไฟ","น้ำ"]},
+  {target:"มือ", correct:["คือ","ลือ","ถือ"],           wrong:["เท้า","หู","ตา","จมูก"]},
+  {target:"เดิน",correct:["เนิน","เทิน","เชิน"],         wrong:["วิ่ง","นั่ง","นอน","ยืน"]},
+  {target:"ดิน", correct:["หิน","ถิ่น","กิน","บิน"],     wrong:["น้ำ","ไฟ","ลม","ฟ้า"]},
+  {target:"รัก", correct:["จัก","ปัก","หนัก","ทัก"],     wrong:["ดี","งาม","สวย","เก่ง"]},
+  {target:"แมว", correct:["แถว","แก้ว","แล้ว","แนว"],   wrong:["หมู","วัว","เป็ด","ไก่"]}
+];
+
+function defaultSettings(){
+  return {
+    teacherName:"ครูรัตนวรรณ",
+    schoolName:"โรงเรียนบ้านขี้เหล็กใหญ่",
+    gameName:"🎤 ล่าคำสัมผัส",
+    playTime:60,
+    maxBubbles:6,
+    difficulty:"normal",
+    soundOn:true,
+    wordPairs: JSON.parse(JSON.stringify(DEFAULT_PAIRS))
+  };
+}
+
+var DIFFICULTY_CFG = {
+  easy:   {speedMin:0.30, speedMax:0.42, wrongRatio:0.30},
+  normal: {speedMin:0.42, speedMax:0.56, wrongRatio:0.45},
+  hard:   {speedMin:0.56, speedMax:0.70, wrongRatio:0.60}
+};
+
+var BUBBLE_COLORS = [
+  ["#ff8fb1","#ff6b9d"], ["#ffd76e","#ffb84e"], ["#6fe3c4","#3ecf8e"],
+  ["#b18cff","#8c6bff"], ["#7ecbff","#4fa9ff"], ["#ffb37e","#ff8a4e"]
+];
+
+var THAI_MONTHS = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน",
+  "กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+
+var CORRECT_STREAK_FOR_SWITCH = 4;
+
+/* ========================================================================
+   สถานะแอป
+======================================================================== */
+var state = {
+  settings: loadSettings(),
+  settingsDraft: null,
+  studentName: "",
+  gameRunning: false,
+  score: 0, combo: 0, maxCombo: 0,
+  correctCount: 0, wrongCount: 0, correctSinceSwitch: 0,
+  timeLeft: 60,
+  pairOrder: [], pairIndex: 0, currentPair: null,
+  fillIntervalId: null, timerIntervalId: null,
+  lastResult: null
+};
+
+var bubbles = [];
+var bubbleLoopId = null;
+var audioCtx = null;
+
+/* ========================================================================
+   localStorage
+======================================================================== */
+function loadSettings(){
+  try{
+    var raw = localStorage.getItem(SETTINGS_KEY);
+    if(raw){
+      var parsed = JSON.parse(raw);
+      if(parsed && parsed.wordPairs && parsed.wordPairs.length){ return parsed; }
+    }
+  }catch(e){}
+  return defaultSettings();
+}
+function saveSettings(){
+  try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); }catch(e){}
+}
+function loadLeaderboard(){
+  try{
+    var raw = localStorage.getItem(LB_KEY);
+    if(raw){ return JSON.parse(raw); }
+  }catch(e){}
+  return [];
+}
+function saveLeaderboard(board){
+  try{ localStorage.setItem(LB_KEY, JSON.stringify(board)); }catch(e){}
+}
+
+/* ========================================================================
+   ตัวช่วยทั่วไป
+======================================================================== */
+function $(id){ return document.getElementById(id); }
+function shuffle(arr){
+  var a = arr.slice();
+  for(var i=a.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var t=a[i]; a[i]=a[j]; a[j]=t;
+  }
+  return a;
+}
+function formatThaiDate(ts){
+  var d = new Date(ts);
+  return d.getDate()+" "+THAI_MONTHS[d.getMonth()]+" พ.ศ. "+(d.getFullYear()+543);
+}
+function showScreen(id){
+  var screens = document.querySelectorAll(".screen");
+  for(var i=0;i<screens.length;i++){ screens[i].classList.remove("active"); }
+  $(id).classList.add("active");
+}
+
+/* ========================================================================
+   เสียง (Web Audio API) — ไม่โหลดไฟล์เสียง สร้าง beep เอง
+======================================================================== */
+function ensureAudio(){
+  if(audioCtx) return;
+  try{
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if(Ctx) audioCtx = new Ctx();
+  }catch(e){}
+}
+document.addEventListener("pointerdown", ensureAudio, {once:true});
+
+function playTone(freq, dur, type){
+  if(!state.settings.soundOn || !audioCtx) return;
+  try{
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+function playCorrectSound(){ playTone(880,0.14,"sine"); setTimeout(function(){playTone(1180,0.16,"sine");},90); }
+function playWrongSound(){ playTone(170,0.28,"sawtooth"); }
+
+/* ========================================================================
+   พื้นหลังตกแต่ง (เมฆ/ดาว)
+======================================================================== */
+function buildBgDecor(){
+  var wrap = $("bgDecor");
+  wrap.innerHTML = "";
+  for(var i=0;i<5;i++){
+    var c = document.createElement("div");
+    c.className = "cloud";
+    var size = 60+Math.random()*90;
+    c.style.width = size+"px";
+    c.style.height = (size*0.55)+"px";
+    c.style.top = (Math.random()*60)+"%";
+    c.style.left = (Math.random()*100)+"%";
+    c.style.animationDuration = (40+Math.random()*30)+"s";
+    c.style.animationDelay = (-Math.random()*30)+"s";
+    wrap.appendChild(c);
+  }
+  for(var j=0;j<10;j++){
+    var s = document.createElement("div");
+    s.className = "star";
+    s.textContent = "✦";
+    s.style.top = (Math.random()*90)+"%";
+    s.style.left = (Math.random()*100)+"%";
+    s.style.animationDelay = (-Math.random()*3)+"s";
+    wrap.appendChild(s);
+  }
+}
+
+/* ========================================================================
+   หน้าแรก / การนำชื่อครู-โรงเรียน-เกม ไปแสดงผล
+======================================================================== */
+function applySettingsToUI(){
+  $("homeGameTitle").textContent = state.settings.gameName || "🎤 ล่าคำสัมผัส";
+  $("homeTeacherName").textContent = "คุณครู "+ (state.settings.teacherName||"-");
+  $("homeSchoolName").textContent = state.settings.schoolName||"-";
+  document.title = state.settings.gameName || "🎤 ล่าคำสัมผัส";
+}
+
+/* ========================================================================
+   หน้าตั้งค่า
+======================================================================== */
+function openSettings(){
+  state.settingsDraft = JSON.parse(JSON.stringify(state.settings));
+  $("setGameName").value = state.settingsDraft.gameName;
+  $("setTeacherName").value = state.settingsDraft.teacherName;
+  $("setSchoolName").value = state.settingsDraft.schoolName;
+  $("setPlayTime").value = state.settingsDraft.playTime;
+  $("setMaxBubbles").value = state.settingsDraft.maxBubbles;
+  $("setDifficulty").value = state.settingsDraft.difficulty;
+  $("setSoundOn").checked = !!state.settingsDraft.soundOn;
+  renderPairsList();
+  showScreen("screen-settings");
+}
+
+function renderPairsList(){
+  var list = $("pairsList");
+  list.innerHTML = "";
+  state.settingsDraft.wordPairs.forEach(function(pair, idx){
+    var card = document.createElement("div");
+    card.className = "pair-card";
+
+    var head = document.createElement("div");
+    head.className = "pair-card-head";
+    var b = document.createElement("b");
+    b.textContent = "คู่คำที่ "+(idx+1);
+    var del = document.createElement("button");
+    del.className = "btn btn-danger btn-small";
+    del.textContent = "🗑️ ลบ";
+    del.addEventListener("click", function(){
+      state.settingsDraft.wordPairs.splice(idx,1);
+      renderPairsList();
+    });
+    head.appendChild(b); head.appendChild(del);
+
+    var targetField = document.createElement("div");
+    targetField.className = "field";
+    targetField.innerHTML = '<label>คำโจทย์</label>';
+    var targetInput = document.createElement("input");
+    targetInput.type = "text"; targetInput.value = pair.target;
+    targetInput.addEventListener("input", function(){ pair.target = targetInput.value; });
+    targetField.appendChild(targetInput);
+
+    var correctField = document.createElement("div");
+    correctField.className = "field";
+    correctField.innerHTML = '<label>คำคล้องจอง (ถูก) — คั่นด้วย ,</label>';
+    var correctInput = document.createElement("input");
+    correctInput.type = "text"; correctInput.value = pair.correct.join(", ");
+    correctInput.addEventListener("input", function(){
+      pair.correct = correctInput.value.split(",").map(function(s){return s.trim();}).filter(Boolean);
+    });
+    correctField.appendChild(correctInput);
+
+    var wrongField = document.createElement("div");
+    wrongField.className = "field"; wrongField.style.marginBottom = "0";
+    wrongField.innerHTML = '<label>คำลวง (ผิด) — คั่นด้วย ,</label>';
+    var wrongInput = document.createElement("input");
+    wrongInput.type = "text"; wrongInput.value = pair.wrong.join(", ");
+    wrongInput.addEventListener("input", function(){
+      pair.wrong = wrongInput.value.split(",").map(function(s){return s.trim();}).filter(Boolean);
+    });
+    wrongField.appendChild(wrongInput);
+
+    card.appendChild(head);
+    card.appendChild(targetField);
+    card.appendChild(correctField);
+    card.appendChild(wrongField);
+    list.appendChild(card);
+  });
+}
+
+function addEmptyPair(){
+  state.settingsDraft.wordPairs.push({target:"", correct:[], wrong:[]});
+  renderPairsList();
+}
+
+function saveSettingsFromForm(){
+  state.settingsDraft.gameName = $("setGameName").value.trim() || "🎤 ล่าคำสัมผัส";
+  state.settingsDraft.teacherName = $("setTeacherName").value.trim();
+  state.settingsDraft.schoolName = $("setSchoolName").value.trim();
+  state.settingsDraft.playTime = Math.max(20, Math.min(180, parseInt($("setPlayTime").value,10) || 60));
+  state.settingsDraft.maxBubbles = Math.max(3, Math.min(12, parseInt($("setMaxBubbles").value,10) || 6));
+  state.settingsDraft.difficulty = $("setDifficulty").value;
+  state.settingsDraft.soundOn = $("setSoundOn").checked;
+
+  var validPairs = state.settingsDraft.wordPairs.filter(function(p){
+    return p.target && p.target.trim() && p.correct && p.correct.length>0;
+  });
+  if(validPairs.length === 0){
+    alert("กรุณามีอย่างน้อย 1 คู่คำ และต้องมีคำโจทย์ + คำคล้องจองอย่างน้อย 1 คำ");
+    return;
+  }
+  state.settingsDraft.wordPairs = validPairs;
+  state.settings = state.settingsDraft;
+  saveSettings();
+  applySettingsToUI();
+  showScreen("screen-home");
+}
+
+/* ========================================================================
+   กลไกฟองคำ — ห้ามใช้ CSS animation/transition ในการลอย ใช้ JS เท่านั้น
+======================================================================== */
+var bubbleArea = null;
+
+function clearBubbles(){
+  for(var i=0;i<bubbles.length;i++){
+    if(bubbles[i].el && bubbles[i].el.parentNode){ bubbles[i].el.parentNode.removeChild(bubbles[i].el); }
+  }
+  bubbles = [];
+}
+
+function pickWordForBubble(){
+  var cfg = DIFFICULTY_CFG[state.settings.difficulty] || DIFFICULTY_CFG.normal;
+  var pair = state.currentPair;
+  var useWrong = (pair.wrong && pair.wrong.length>0) && Math.random() < cfg.wrongRatio;
+  if(useWrong){
+    return {text: pair.wrong[Math.floor(Math.random()*pair.wrong.length)], isCorrect:false};
+  }
+  return {text: pair.correct[Math.floor(Math.random()*pair.correct.length)], isCorrect:true};
+}
+
+function spawnBubble(){
+  if(!state.currentPair) return;
+  var word = pickWordForBubble();
+  var size = 64 + Math.random()*34;
+  var maxLeft = Math.max(0, window.innerWidth - size);
+  var left = Math.random()*maxLeft;
+  var top = window.innerHeight + size;
+  var cfg = DIFFICULTY_CFG[state.settings.difficulty] || DIFFICULTY_CFG.normal;
+  var speed = cfg.speedMin + Math.random()*(cfg.speedMax - cfg.speedMin);
+  var colorPair = BUBBLE_COLORS[Math.floor(Math.random()*BUBBLE_COLORS.length)];
+
+  var el = document.createElement("div");
+  el.className = "bubble";
+  el.style.width = size+"px";
+  el.style.height = size+"px";
+  el.style.left = left+"px";
+  el.style.top = top+"px";
+  el.style.background = "radial-gradient(circle at 32% 28%, "+colorPair[0]+", "+colorPair[1]+")";
+  el.textContent = word.text;
+
+  var bubbleObj = {el:el, y:top, size:size, speed:speed, isCorrect:word.isCorrect, popped:false};
+
+  el.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    handleBubbleTap(bubbleObj);
+  }, {passive:false});
+
+  bubbleArea.appendChild(el);
+  bubbles.push(bubbleObj);
+}
+
+function moveBubbles(){
+  for(var i=bubbles.length-1; i>=0; i--){
+    var b = bubbles[i];
+    b.y -= b.speed;
+    b.el.style.top = b.y + "px";
+    if(b.y < -b.size){
+      if(b.el.parentNode){ b.el.parentNode.removeChild(b.el); }
+      bubbles.splice(i,1);
+    }
+  }
+  if(state.gameRunning){
+    bubbleLoopId = requestAnimationFrame(moveBubbles);
+  }
+}
+
+function fillBubblesTick(){
+  if(!state.gameRunning) return;
+  if(bubbles.length < state.settings.maxBubbles){
+    spawnBubble();
+  }
+}
+
+function showPopLabel(b, isCorrect, label){
+  var fx = document.createElement("div");
+  fx.className = "pop-label " + (isCorrect ? "pop-good" : "pop-bad");
+  fx.textContent = label;
+  fx.style.left = (parseFloat(b.el.style.left) + b.size/2 - 14) + "px";
+  fx.style.top = b.y + "px";
+  bubbleArea.appendChild(fx);
+  setTimeout(function(){ if(fx.parentNode) fx.parentNode.removeChild(fx); }, 700);
+}
+
+function shakeGameWrap(){
+  var gw = $("gameWrap");
+  gw.classList.add("shake");
+  setTimeout(function(){ gw.classList.remove("shake"); }, 350);
+}
+
+function handleBubbleTap(b){
+  if(!state.gameRunning || b.popped) return;
+  b.popped = true;
+  b.el.style.pointerEvents = "none";
+
+  var idx = bubbles.indexOf(b);
+  if(idx > -1) bubbles.splice(idx,1);
+
+  if(b.isCorrect){
+    state.combo++;
+    if(state.combo > state.maxCombo) state.maxCombo = state.combo;
+    var pts = 10 + Math.min(state.combo-1, 10) * 2;
+    state.score += pts;
+    state.correctCount++;
+    state.correctSinceSwitch++;
+    playCorrectSound();
+    showPopLabel(b, true, "+"+pts);
+    b.el.classList.add("pop-correct");
+    if(state.correctSinceSwitch >= CORRECT_STREAK_FOR_SWITCH){
+      state.correctSinceSwitch = 0;
+      nextTarget();
+    }
+  } else {
+    state.combo = 0;
+    state.score = Math.max(0, state.score - 5);
+    state.wrongCount++;
+    playWrongSound();
+    showPopLabel(b, false, "-5");
+    shakeGameWrap();
+    b.el.classList.add("pop-wrong");
+  }
+
+  updateHUD();
+
+  setTimeout(function(){
+    if(b.el.parentNode){ b.el.parentNode.removeChild(b.el); }
+  }, 260);
+
+  if(state.gameRunning) spawnBubble();
+}
+
+function updateTargetDisplay(){
+  $("targetWord").textContent = state.currentPair.target;
+}
+
+function nextTarget(){
+  state.pairIndex = (state.pairIndex + 1) % state.pairOrder.length;
+  state.currentPair = state.pairOrder[state.pairIndex];
+  updateTargetDisplay();
+  clearBubbles();
+  spawnBubble(); /* ต้องเกิดฟองใหม่ทันทีอย่างน้อย 1 ลูกหลังเปลี่ยนคำโจทย์ */
+}
+
+function updateHUD(){
+  $("hudTime").textContent = Math.max(0, state.timeLeft);
+  $("hudScore").textContent = state.score;
+  $("hudCombo").textContent = state.combo;
+}
+
+/* ========================================================================
+   เริ่ม / จบเกม
+======================================================================== */
+function beginCountdownThenStart(){
+  showScreen("screen-game");
+  bubbleArea = $("bubbleArea");
+  clearBubbles();
+  var overlay = $("countdownOverlay");
+  var num = $("countdownNum");
+  overlay.style.display = "flex";
+  var count = 3;
+  num.textContent = count;
+  var iv = setInterval(function(){
+    count--;
+    if(count > 0){
+      num.textContent = count;
+    } else if(count === 0){
+      num.textContent = "ไป!";
+    } else {
+      clearInterval(iv);
+      overlay.style.display = "none";
+      startGame();
+    }
+  }, 700);
+}
+
+function startGame(){
+  state.score = 0; state.combo = 0; state.maxCombo = 0;
+  state.correctCount = 0; state.wrongCount = 0; state.correctSinceSwitch = 0;
+  state.timeLeft = state.settings.playTime;
+
+  state.pairOrder = shuffle(state.settings.wordPairs);
+  state.pairIndex = 0;
+  state.currentPair = state.pairOrder[0];
+
+  updateTargetDisplay();
+  updateHUD();
+  clearBubbles();
+
+  state.gameRunning = true;
+  spawnBubble();
+  bubbleLoopId = requestAnimationFrame(moveBubbles);
+
+  if(state.fillIntervalId) clearInterval(state.fillIntervalId);
+  if(state.timerIntervalId) clearInterval(state.timerIntervalId);
+  state.fillIntervalId = setInterval(fillBubblesTick, 850);
+  state.timerIntervalId = setInterval(timerTick, 1000);
+}
+
+function timerTick(){
+  if(!state.gameRunning) return;
+  state.timeLeft--;
+  updateHUD();
+  if(state.timeLeft <= 0){
+    endGame();
+  }
+}
+
+function endGame(){
+  state.gameRunning = false;
+  if(state.fillIntervalId){ clearInterval(state.fillIntervalId); state.fillIntervalId=null; }
+  if(state.timerIntervalId){ clearInterval(state.timerIntervalId); state.timerIntervalId=null; }
+  clearBubbles();
+  saveLeaderboardEntry();
+  showResultScreen();
+}
+
+function quitGame(){
+  state.gameRunning = false;
+  if(state.fillIntervalId){ clearInterval(state.fillIntervalId); state.fillIntervalId=null; }
+  if(state.timerIntervalId){ clearInterval(state.timerIntervalId); state.timerIntervalId=null; }
+  clearBubbles();
+  $("countdownOverlay").style.display = "none";
+  showScreen("screen-home");
+}
+
+/* ========================================================================
+   ผลคะแนน / เกรด / ดาว
+======================================================================== */
+function computeGradeAndStars(){
+  var total = state.correctCount + state.wrongCount;
+  var acc = total > 0 ? state.correctCount/total : 0;
+  if(acc >= 0.85) return {grade:"ยอดเยี่ยมมาก! 🌟", stars:3};
+  if(acc >= 0.6)  return {grade:"ดีมาก! 👏", stars:2};
+  if(acc >= 0.35) return {grade:"พอใช้ได้ 🙂", stars:1};
+  return {grade:"ลองใหม่อีกครั้งนะ 💪", stars:0};
+}
+
+function starString(n){
+  var s = "";
+  for(var i=0;i<3;i++){ s += (i<n) ? "⭐" : "☆"; }
+  return s;
+}
+
+function saveLeaderboardEntry(){
+  var entry = {
+    name: state.studentName || "ไม่ระบุชื่อ",
+    score: state.score,
+    date: Date.now(),
+    correct: state.correctCount,
+    wrong: state.wrongCount,
+    maxCombo: state.maxCombo
+  };
+  var board = loadLeaderboard();
+  board.push(entry);
+  board.sort(function(a,b){ return b.score - a.score; });
+  board = board.slice(0,50);
+  saveLeaderboard(board);
+  state.lastResult = entry;
+}
+
+function showResultScreen(){
+  var gs = computeGradeAndStars();
+  $("resStudentName").textContent = "นักเรียน: " + (state.studentName || "ไม่ระบุชื่อ");
+  $("resGrade").textContent = gs.grade;
+  $("resStars").textContent = starString(gs.stars);
+  $("resScore").textContent = state.score;
+  $("resCorrect").textContent = state.correctCount;
+  $("resWrong").textContent = state.wrongCount;
+  $("resMaxCombo").textContent = state.maxCombo;
+  $("resTeacherSchool").textContent = "คุณครู "+state.settings.teacherName+" | "+state.settings.schoolName;
+  $("resDate").textContent = "วันที่ " + formatThaiDate(Date.now());
+  showScreen("screen-result");
+}
+
+/* ========================================================================
+   ตารางคะแนน
+======================================================================== */
+function renderLeaderboard(){
+  var board = loadLeaderboard();
+  var list = $("lbList");
+  list.innerHTML = "";
+  $("lbEmpty").style.display = board.length ? "none" : "block";
+  var medals = ["🥇","🥈","🥉"];
+  board.forEach(function(entry, idx){
+    var row = document.createElement("div");
+    row.className = "lb-row";
+    var rank = document.createElement("div");
+    rank.className = "lb-rank";
+    rank.innerHTML = idx < 3 ? '<span class="lb-medal">'+medals[idx]+'</span>' : (idx+1);
+    var name = document.createElement("div");
+    name.className = "lb-name";
+    name.textContent = entry.name;
+    var score = document.createElement("div");
+    score.className = "lb-score";
+    score.textContent = entry.score + " คะแนน";
+    row.appendChild(rank); row.appendChild(name); row.appendChild(score);
+    list.appendChild(row);
+  });
+}
+
+/* ========================================================================
+   บันทึกผลเป็นรูปภาพ (html2canvas)
+======================================================================== */
+function saveResultAsImage(){
+  if(typeof html2canvas === "undefined"){
+    alert("ไม่สามารถโหลดเครื่องมือบันทึกรูปภาพได้ในขณะนี้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่อีกครั้ง");
+    return;
+  }
+  var node = $("resultCard");
+  html2canvas(node, {backgroundColor:"#ffffff", scale:2}).then(function(canvas){
+    var link = document.createElement("a");
+    var fname = "ผลคะแนน-" + (state.studentName || "นักเรียน") + ".png";
+    link.download = fname;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  }).catch(function(){
+    alert("เกิดข้อผิดพลาดระหว่างบันทึกรูปภาพ กรุณาลองใหม่อีกครั้ง");
+  });
+}
+
+/* ========================================================================
+   ผูก Event ทั้งหมด
+======================================================================== */
+function bindEvents(){
+  $("btnStart").addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    state.studentName = $("studentNameInput").value.trim();
+    beginCountdownThenStart();
+  }, {passive:false});
+
+  $("btnShowLB").addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    renderLeaderboard();
+    showScreen("screen-leaderboard");
+  }, {passive:false});
+
+  $("btnShowSettings").addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    openSettings();
+  }, {passive:false});
+
+  $("btnAddPair").addEventListener("click", function(){ addEmptyPair(); });
+  $("btnSaveSettings").addEventListener("click", function(){ saveSettingsFromForm(); });
+  $("btnCancelSettings").addEventListener("click", function(){ showScreen("screen-home"); });
+  $("btnResetDefault").addEventListener("click", function(){
+    if(confirm("ต้องการคืนค่าเริ่มต้นทั้งหมดหรือไม่?")){
+      state.settingsDraft = defaultSettings();
+      openSettings();
+    }
+  });
+
+  $("quitBtn").addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    quitGame();
+  }, {passive:false});
+
+  $("btnPlayAgain").addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    beginCountdownThenStart();
+  }, {passive:false});
+
+  $("btnGoLBFromResult").addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    renderLeaderboard();
+    showScreen("screen-leaderboard");
+  }, {passive:false});
+
+  $("btnGoHomeFromResult").addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    showScreen("screen-home");
+  }, {passive:false});
+
+  $("btnSaveImage").addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    saveResultAsImage();
+  }, {passive:false});
+
+  $("btnLBHome").addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    showScreen("screen-home");
+  }, {passive:false});
+}
+
+/* ========================================================================
+   เริ่มต้นแอป
+======================================================================== */
+function init(){
+  buildBgDecor();
+  applySettingsToUI();
+  bindEvents();
+  showScreen("screen-home");
+}
+
+if(document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}
+
+})();
+</script>
+</body>
+</html>
